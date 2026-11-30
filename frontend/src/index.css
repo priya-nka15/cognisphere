@@ -1,7 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f0f4ff;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 }
+
+@layer components {
+  /* ── Nova Glass Card ── */
+  .glass-card {
+    @apply bg-white/60 backdrop-blur-md border border-white/80 shadow-xl rounded-2xl;
+  }
+
+  .glass-card-sm {
+    @apply bg-white/70 backdrop-blur-sm border border-white/70 shadow-lg rounded-xl;
+  }
+
+  /* ── Nova Gradient Button ── */
+  .btn-nova {
+    @apply bg-gradient-to-r from-blue-500 to-cyan-400 text-white font-semibold
+           rounded-xl px-6 py-2.5 shadow-lg shadow-blue-500/25
+           hover:shadow-blue-500/40 hover:scale-[1.02]
+           transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100;
+  }
+
+  .btn-nova-sm {
+    @apply bg-gradient-to-r from-blue-500 to-cyan-400 text-white font-semibold
+           rounded-lg px-4 py-1.5 text-xs shadow-md shadow-blue-500/20
+           hover:shadow-blue-500/35 hover:scale-[1.02]
+           transition-all duration-200 disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply bg-white/50 backdrop-blur-sm border border-slate-200/80 text-slate-700
+           font-medium rounded-xl px-5 py-2.5
+           hover:bg-white/80 hover:border-slate-300
+           transition-all duration-200;
+  }
+
+  /* ── Nova Input ── */
+  .input-nova {
+    @apply w-full bg-white/70 backdrop-blur-sm border border-white/60 rounded-xl
+           px-4 py-3 text-slate-800 placeholder-slate-400
+           focus:outline-none focus:ring-2 focus:ring-blue-400/60 focus:border-blue-300
+           shadow-sm transition-all duration-200;
+  }
+
+  /* ── Badge / Pill ── */
+  .badge-blue {
+    @apply bg-blue-100/80 text-blue-700 rounded-full px-3 py-0.5 text-xs font-semibold;
+  }
+
+  .badge-cyan {
+    @apply bg-cyan-100/80 text-cyan-700 rounded-full px-3 py-0.5 text-xs font-semibold;
+  }
+
+  .badge-purple {
+    @apply bg-purple-100/80 text-purple-700 rounded-full px-3 py-0.5 text-xs font-semibold;
+  }
+
+  .badge-amber {
+    @apply bg-amber-100/80 text-amber-700 rounded-full px-3 py-0.5 text-xs font-semibold;
+  }
+
+  .badge-emerald {
+    @apply bg-emerald-100/80 text-emerald-700 rounded-full px-3 py-0.5 text-xs font-semibold;
+  }
+
+  .badge-rose {
+    @apply bg-rose-100/80 text-rose-700 rounded-full px-3 py-0.5 text-xs font-semibold;
+  }
+
+  /* ── Stat Card ── */
+  .stat-number {
+    @apply text-3xl font-black tracking-tight text-slate-900;
+  }
+
+  .stat-label {
+    @apply text-xs font-semibold text-slate-500 uppercase tracking-wider;
+  }
+
+  /* ── Page wrapper ── */
+  .page-wrapper {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+  }
+
+  /* ── Section heading ── */
+  .section-title {
+    @apply text-2xl font-extrabold tracking-tight text-slate-900;
+  }
+
+  .section-sub {
+    @apply text-sm text-slate-500 mt-1;
+  }
+}
+
+/* Subtle animated gradient bg for hero sections */
+.nova-hero-bg {
+  background: linear-gradient(135deg, #f0f4ff 0%, #e8f0fe 30%, #dff0fb 60%, #f0f4ff 100%);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Frosted orb decoration */
+.orb {
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.35;
+  pointer-events: none;
+  position: absolute;
+}
+
+/* Shimmer loading pulse */
+.shimmer {
+  background: linear-gradient(90deg, #f0f4ff 25%, #e2e8f0 50%, #f0f4ff 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }

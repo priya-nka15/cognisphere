@@ -2,28 +2,25 @@
 
 from __future__ import annotations
 
-import asyncio
 import os
 
-import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-# Set test environment
+# Set test environment (always PostgreSQL, never SQLite)
 os.environ.setdefault("SECRET_KEY", "test-secret-key-at-least-32-chars-long-12345678")
-TEST_DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+TEST_DATABASE_URL = os.environ.get(
+    "DATABASE_URL",
+    "postgresql+asyncpg://postgres:postgres@localhost:5432/openlibrary_test",
+)
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 from app.core.database import Base, get_db  # noqa: E402
 from app.main import create_app  # noqa: E402
 
-engine_kwargs: dict = {"poolclass": NullPool}
-if TEST_DATABASE_URL.startswith("sqlite"):
-    engine_kwargs = {"connect_args": {"check_same_thread": False}}
-
-test_engine = create_async_engine(TEST_DATABASE_URL, **engine_kwargs)
+test_engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
 TestingSessionLocal = async_sessionmaker(
     test_engine, class_=AsyncSession, expire_on_commit=False
 )

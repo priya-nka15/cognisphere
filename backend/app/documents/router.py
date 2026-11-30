@@ -27,7 +27,19 @@ async def upload_document_endpoint(
     current_user: User = Depends(get_current_user),
 ):
     """Upload academic PDF document. Remains pending until authorized by librarian."""
+    if file.content_type != "application/pdf":
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only PDF files (application/pdf) are allowed",
+        )
     content = await file.read()
+    if len(content) > 25 * 1024 * 1024:
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File exceeds maximum 25MB size limit",
+        )
     stored_path, size = await save_uploaded_file(content, file.filename or "doc.pdf")
 
     doc = await doc_service.upload_document(

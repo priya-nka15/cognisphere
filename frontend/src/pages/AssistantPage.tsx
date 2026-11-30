@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { api } from '../api/client';
-import { Bot, Send, BookOpen, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Bot, Send, BookOpen, Sparkles } from 'lucide-react';
 
 interface Citation {
-  document_title: str;
+  document_title: string;
   page_number: number;
   excerpt: string;
 }
@@ -22,19 +22,22 @@ export const AssistantPage: React.FC = () => {
     {
       role: 'assistant',
       content:
-        'Hello! I am the RNSIT Library Assistance Agent. You can ask me about borrowing durations, renewal policies, operating hours, fine calculations, or reading hall regulations.',
+        'Hello! I am the RNSIT Library Assistance Agent. Ask me about borrowing durations, renewal policies, operating hours, fine calculations, or reading hall regulations — I will cite the exact policy documents.',
     },
   ]);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
 
   const handleAsk = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!question.trim()) return;
-
     const userMsg = question.trim();
     setMessages((prev) => [...prev, { role: 'user', content: userMsg }]);
     setQuestion('');
     setLoading(true);
-
     try {
       const res = await api.post('/agents/assistance', { question: userMsg });
       setMessages((prev) => [
@@ -46,13 +49,10 @@ export const AssistantPage: React.FC = () => {
           hasEvidence: res.data.has_sufficient_evidence,
         },
       ]);
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
-        {
-          role: 'assistant',
-          content: 'An error occurred while querying library documents.',
-        },
+        { role: 'assistant', content: 'An error occurred while querying library documents.' },
       ]);
     } finally {
       setLoading(false);
@@ -60,54 +60,54 @@ export const AssistantPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col h-[calc(100vh-5rem)]">
+    <div className="page-wrapper flex flex-col h-[calc(100vh-5rem)]">
       {/* Header */}
-      <div className="pb-4 border-b border-slate-200 flex items-center space-x-3 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center text-white shadow-md">
-          <Bot className="w-5 h-5" />
+      <div className="glass-card-sm px-5 py-4 mb-5 flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-500 to-cyan-400 flex items-center justify-center shadow-nova">
+          <Bot className="w-5 h-5 text-white" />
         </div>
         <div>
-          <h1 className="text-lg font-bold text-slate-900">Library Policy & Assistance Agent</h1>
+          <h1 className="text-base font-black text-slate-900">Library Policy &amp; Assistance Agent</h1>
           <p className="text-xs text-slate-500">Source-grounded guidance with authorized document citations</p>
+        </div>
+        <div className="ml-auto badge-blue flex items-center gap-1.5">
+          <Sparkles className="w-3 h-3" /> RAG-Powered
         </div>
       </div>
 
-      {/* Message Chat Area */}
-      <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+      {/* Chat area */}
+      <div className="flex-1 overflow-y-auto space-y-4 pr-1 pb-2">
         {messages.map((m, idx) => (
-          <div
-            key={idx}
-            className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
+          <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`}>
+            {m.role === 'assistant' && (
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-500 to-cyan-400 flex items-center justify-center mr-2 mt-1 shrink-0">
+                <Bot className="w-4 h-4 text-white" />
+              </div>
+            )}
             <div
               className={`max-w-2xl rounded-2xl p-4 text-sm leading-relaxed ${
                 m.role === 'user'
-                  ? 'bg-brand-600 text-white rounded-br-sm'
-                  : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-sm'
+                  ? 'bg-gradient-to-r from-blue-500 to-cyan-400 text-white rounded-br-sm shadow-nova'
+                  : 'glass-card-sm text-slate-800 rounded-bl-sm'
               }`}
             >
               <p>{m.content}</p>
 
               {/* Citations */}
               {m.citations && m.citations.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-slate-100 text-xs">
-                  <span className="font-semibold text-slate-400 block mb-1.5 uppercase text-[10px] tracking-wider">
-                    Verified Citations:
+                <div className="mt-3 pt-3 border-t border-white/30 text-xs space-y-1.5">
+                  <span className="font-bold text-blue-200/80 block mb-2 uppercase text-[10px] tracking-widest">
+                    Verified Citations
                   </span>
-                  <div className="space-y-1.5">
-                    {m.citations.map((c, cIdx) => (
-                      <div
-                        key={cIdx}
-                        className="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-start space-x-2 text-slate-600"
-                      >
-                        <BookOpen className="w-3.5 h-3.5 text-brand-600 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-semibold text-slate-800">{c.document_title}</span>
-                          <span className="text-slate-400 ml-1">(Page {c.page_number})</span>
-                        </div>
+                  {m.citations.map((c, ci) => (
+                    <div key={ci} className="p-2 rounded-lg bg-white/20 backdrop-blur-sm border border-white/30 flex items-start gap-2">
+                      <BookOpen className="w-3.5 h-3.5 text-cyan-200 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-semibold text-white">{c.document_title}</span>
+                        <span className="text-white/60 ml-1">(Page {c.page_number})</span>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -115,28 +115,36 @@ export const AssistantPage: React.FC = () => {
         ))}
 
         {loading && (
-          <div className="flex justify-start">
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 rounded-bl-sm shadow-sm text-xs text-slate-400 flex items-center space-x-2">
-              <div className="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></div>
-              <span>Grounding answer in authorized library documents...</span>
+          <div className="flex justify-start animate-fade-in">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-500 to-cyan-400 flex items-center justify-center mr-2 mt-1 shrink-0">
+              <Bot className="w-4 h-4 text-white" />
+            </div>
+            <div className="glass-card-sm px-4 py-3 text-xs text-slate-500 flex items-center gap-2">
+              <div className="flex gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+              </div>
+              Grounding answer in authorized library documents…
             </div>
           </div>
         )}
+        <div ref={bottomRef} />
       </div>
 
-      {/* Input Bar */}
-      <form onSubmit={handleAsk} className="pt-4 border-t border-slate-200 flex items-center space-x-2">
+      {/* Input bar */}
+      <form onSubmit={handleAsk} className="pt-4 border-t border-slate-200/60 flex items-center gap-2 mt-2">
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask a question (e.g. What are the library hours during exams?)..."
-          className="flex-1 px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-sm"
+          placeholder="Ask a question (e.g. What are the library hours during exams?)…"
+          className="input-nova flex-1"
         />
         <button
           type="submit"
           disabled={loading || !question.trim()}
-          className="p-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white shadow-md disabled:opacity-40 transition-colors"
+          className="p-3 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-400 text-white shadow-nova hover:shadow-nova-lg disabled:opacity-40 transition-all"
         >
           <Send className="w-4 h-4" />
         </button>
