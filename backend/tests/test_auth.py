@@ -12,7 +12,7 @@ async def test_register_and_login_flow(client: AsyncClient):
         json={
             "email": "student.test@rnsit.ac.in",
             "password": "StrongPassword@123",
-            "full_name": "Test Student",
+            "name": "Test Student",
         },
     )
     assert reg_res.status_code == 201

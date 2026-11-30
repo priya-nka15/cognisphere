@@ -7,16 +7,26 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    Boolean, Column, DateTime, Enum, ForeignKey, Index, Integer,
-    String, Text, UniqueConstraint, func, text,
+    Boolean,
+    Column,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
 )
-from sqlalchemy.dialects.postgresql import UUID, TSVECTOR
+from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
 
-class CopyStatus(str, enum.Enum):
+class CopyStatus(enum.StrEnum):
     AVAILABLE = "available"
     BORROWED = "borrowed"
     RESERVED = "reserved"

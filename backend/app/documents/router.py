@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -74,7 +75,7 @@ async def list_documents_endpoint(
     current_user: User = Depends(get_current_user),
 ):
     """List accessible documents (students see authorized only, staff can see pending)."""
-    auth_filter = False if (not authorized_only and current_user.role in ["librarian", "admin"]) else True
+    auth_filter = not (not authorized_only and current_user.role in ["librarian", "admin"])
     return await doc_service.list_documents(db=db, doc_type=doc_type, authorized_only=auth_filter)
 
 

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import PasswordResetToken, RefreshToken, User, UserRole
 from app.auth.schemas import LoginRequest, RegisterRequest
+from app.core.config import get_settings
 from app.core.exceptions import ConflictError, UnauthorizedError
 from app.core.logging import get_logger
 from app.core.security import (
@@ -22,7 +23,6 @@ from app.core.security import (
     hash_user_agent,
     verify_password,
 )
-from app.core.config import get_settings
 
 logger = get_logger("auth.service")
 
@@ -75,7 +75,7 @@ class AuthService:
             raise UnauthorizedError("Account is deactivated")
 
         # Check lockout
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if user.locked_until and user.locked_until > now:
             remaining = int((user.locked_until - now).total_seconds() / 60) + 1
             raise UnauthorizedError(
@@ -120,7 +120,7 @@ class AuthService:
         """Rotate refresh token. Returns (access_token, new_raw_refresh_token)."""
         settings = get_settings()
         token_hash = hash_token(raw_refresh_token)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         result = await db.execute(
             select(RefreshToken).where(RefreshToken.token_hash == token_hash)
@@ -183,7 +183,7 @@ class AuthService:
         )
         token = result.scalar_one_or_none()
         if token and token.revoked_at is None:
-            token.revoked_at = datetime.now(timezone.utc)
+            token.revoked_at = datetime.now(UTC)
             await db.commit()
 
     @staticmethod
@@ -198,7 +198,7 @@ class AuthService:
         reset = PasswordResetToken(
             user_id=user.id,
             token_hash=hashed,
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+            expires_at=datetime.now(UTC) + timedelta(hours=1),
         )
         db.add(reset)
         await db.commit()
@@ -208,7 +208,7 @@ class AuthService:
     async def reset_password(db: AsyncSession, raw_token: str, new_password: str) -> None:
         """Reset password using a valid reset token."""
         token_hash = hash_token(raw_token)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         result = await db.execute(
             select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)

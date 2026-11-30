@@ -3,22 +3,22 @@
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.core.config import get_settings
-from app.core.database import Base
+from alembic import context
+from app.audit.models import AuditLog  # noqa: F401
 
 # Import all models so Alembic can detect them
-from app.auth.models import User, RefreshToken, PasswordResetToken  # noqa: F401
-from app.audit.models import AuditLog  # noqa: F401
-from app.catalogue.models import Book, Author, BookAuthor, BookCopy  # noqa: F401
+from app.auth.models import PasswordResetToken, RefreshToken, User  # noqa: F401
+from app.catalogue.models import Author, Book, BookAuthor, BookCopy  # noqa: F401
 from app.circulation.models import BorrowRecord  # noqa: F401
-from app.search.models import SearchEvent  # noqa: F401
-from app.documents.models import Document, DocumentChunk, DocumentAccessLog  # noqa: F401
-from app.notifications.models import Notification  # noqa: F401
+from app.core.config import get_settings
+from app.core.database import Base
+from app.documents.models import Document, DocumentAccessLog, DocumentChunk  # noqa: F401
 from app.jobs.models import BackgroundJob  # noqa: F401
+from app.notifications.models import Notification  # noqa: F401
+from app.search.models import SearchEvent  # noqa: F401
 
 config = context.config
 

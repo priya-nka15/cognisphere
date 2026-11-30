@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 
 from sqlalchemy import func, select, text
@@ -190,7 +191,7 @@ class LocalCatalogueWriter(CatalogueWriter):
         """Update the search_vector column for a book if using PostgreSQL."""
         if db.bind is not None and db.bind.dialect.name == "sqlite":
             return
-        try:
+        with contextlib.suppress(Exception):
             await db.execute(
                 text("""
                     UPDATE books SET search_vector =
@@ -201,5 +202,3 @@ class LocalCatalogueWriter(CatalogueWriter):
                 """),
                 {"book_id": book_id},
             )
-        except Exception:
-            pass

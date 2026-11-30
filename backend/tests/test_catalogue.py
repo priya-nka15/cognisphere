@@ -2,6 +2,7 @@
 
 import pytest
 from httpx import AsyncClient
+
 from app.catalogue.providers.koha import KohaCatalogueReader
 from app.core.exceptions import NotConfiguredError
 
@@ -15,16 +16,26 @@ async def test_koha_stub_raises_not_configured():
 
 
 @pytest.mark.asyncio
-async def test_create_book_and_copies(client: AsyncClient):
-    # Register & Login as admin
-    reg_res = await client.post(
+async def test_create_book_and_copies(client: AsyncClient, db_session):
+    from sqlalchemy import update
+
+    from app.auth.models import User, UserRole
+
+    # Register & promote to librarian
+    await client.post(
         "/api/v1/auth/register",
         json={
             "email": "librarian.cat@rnsit.ac.in",
             "password": "StrongPassword@123",
-            "full_name": "Librarian User",
+            "name": "Librarian User",
         },
     )
+    await db_session.execute(
+        update(User)
+        .where(User.email == "librarian.cat@rnsit.ac.in")
+        .values(role=UserRole.LIBRARIAN)
+    )
+    await db_session.commit()
     # Login
     login_res = await client.post(
         "/api/v1/auth/login",

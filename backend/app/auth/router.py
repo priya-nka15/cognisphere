@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request, Response
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_user
 from app.auth.models import User
@@ -10,8 +11,8 @@ from app.auth.schemas import (
     LoginRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
-    RegisterRequest,
     RefreshResponse,
+    RegisterRequest,
     TokenResponse,
     UserResponse,
 )
@@ -19,8 +20,6 @@ from app.auth.service import AuthService
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.exceptions import UnauthorizedError
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 

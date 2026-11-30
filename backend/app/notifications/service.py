@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,7 +62,7 @@ async def approve_notification(
     if not notif:
         raise NotFoundError("Notification not found")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     notif.status = NotificationStatus.SENT
     notif.approved_by_id = librarian_id
     notif.approved_at = now

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,7 +12,12 @@ from app.auth.dependencies import get_current_user
 from app.auth.models import User
 from app.core.database import get_db
 from app.studio import service as studio_service
-from app.studio.schemas import DocumentAskResponse, FlashcardsResponse, QuizResponse, SummaryResponse
+from app.studio.schemas import (
+    DocumentAskResponse,
+    FlashcardsResponse,
+    QuizResponse,
+    SummaryResponse,
+)
 
 router = APIRouter(prefix="/api/v1/studio", tags=["studio"])
 

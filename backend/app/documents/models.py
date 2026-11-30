@@ -24,14 +24,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
-class DocType(str, enum.Enum):
+class DocType(enum.StrEnum):
     POLICY = "policy"
     FAQ = "faq"
     GUIDE = "guide"
     LEARNING_MATERIAL = "learning_material"
 
 
-class ProcessingStatus(str, enum.Enum):
+class ProcessingStatus(enum.StrEnum):
     PENDING = "pending"
     PROCESSING = "processing"
     COMPLETED = "completed"
@@ -47,7 +47,7 @@ class Document(Base):
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     doc_type: Mapped[DocType] = mapped_column(
-        Enum(DocType, name="doc_type", create_constraint=True),
+        Enum(DocType, name="doc_type", values_callable=lambda x: [e.value for e in x], create_constraint=True),
         default=DocType.LEARNING_MATERIAL,
         server_default="learning_material",
     )
@@ -64,7 +64,7 @@ class Document(Base):
     )
     authorized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     processing_status: Mapped[ProcessingStatus] = mapped_column(
-        Enum(ProcessingStatus, name="processing_status", create_constraint=True),
+        Enum(ProcessingStatus, name="processing_status", values_callable=lambda x: [e.value for e in x], create_constraint=True),
         default=ProcessingStatus.PENDING,
         server_default="pending",
     )

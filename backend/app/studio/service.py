@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import json
 import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -74,7 +74,7 @@ async def generate_summary(db: AsyncSession, document_id: uuid.UUID, user_id: uu
 
 async def generate_flashcards(db: AsyncSession, document_id: uuid.UUID, user_id: uuid.UUID | None = None) -> FlashcardsResponse:
     doc, chunks = await _get_authorized_document_chunks(db, document_id)
-    llm = get_llm_client()
+    get_llm_client()
 
     cards = []
     for i, chunk in enumerate(chunks[:5]):

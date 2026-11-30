@@ -5,21 +5,31 @@ from httpx import AsyncClient
 
 
 @pytest.mark.asyncio
-async def test_circulation_issue_and_return_cycle(client: AsyncClient):
+async def test_circulation_issue_and_return_cycle(client: AsyncClient, db_session):
+    from sqlalchemy import update
+
+    from app.auth.models import User, UserRole
+
     # Setup users
-    await client.post(
+    reg_res = await client.post(
         "/api/v1/auth/register",
         json={
             "email": "student.circ@rnsit.ac.in",
             "password": "StrongPassword@123",
-            "full_name": "Circ Student",
+            "name": "Circ Student",
         },
     )
+    student_id = reg_res.json()["id"]
+    await db_session.execute(
+        update(User)
+        .where(User.email == "student.circ@rnsit.ac.in")
+        .values(role=UserRole.LIBRARIAN)
+    )
+    await db_session.commit()
     stud_login = await client.post(
         "/api/v1/auth/login",
         json={"email": "student.circ@rnsit.ac.in", "password": "StrongPassword@123"},
     )
-    student_id = stud_login.json()["user"]["id"]
     stud_token = stud_login.json()["access_token"]
     stud_headers = {"Authorization": f"Bearer {stud_token}"}
 

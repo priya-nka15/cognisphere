@@ -6,23 +6,21 @@ from __future__ import annotations
 
 import asyncio
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 # Add parent directory to sys.path so app imports work
 sys.path.insert(0, ".")
 
 from app.auth.models import User
-from app.catalogue.models import Author, Book, BookAuthor, BookCopy, CopyStatus
+from app.catalogue.models import Book, BookCopy, CopyStatus
+from app.catalogue.schemas import BookCopyCreate, BookCreate
 from app.catalogue.service import create_book
-from app.catalogue.schemas import BookCreate, BookCopyCreate
 from app.circulation.models import BorrowRecord, BorrowStatus
 from app.core.database import async_session_factory, init_db
 from app.core.security import hash_password
 from app.search.models import SearchEvent
-
 
 DEMO_USERS = [
     {
@@ -232,7 +230,7 @@ async def seed() -> None:
                 if first_book_copies:
                     copy = first_book_copies[0]
                     copy.status = CopyStatus.BORROWED
-                    now = datetime.now(timezone.utc)
+                    now = datetime.now(UTC)
                     rec1 = BorrowRecord(
                         user_id=student1.id,
                         copy_id=copy.id,
@@ -255,7 +253,7 @@ async def seed() -> None:
                     if second_book_copies:
                         copy2 = second_book_copies[0]
                         copy2.status = CopyStatus.BORROWED
-                        now = datetime.now(timezone.utc)
+                        now = datetime.now(UTC)
                         rec2 = BorrowRecord(
                             user_id=student2.id,
                             copy_id=copy2.id,

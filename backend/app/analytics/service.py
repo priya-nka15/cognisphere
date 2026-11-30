@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +27,7 @@ class SubjectBorrowingCount(BaseModel):
 
 
 async def get_dashboard_metrics(db: AsyncSession) -> DashboardStats:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     total_titles = (await db.execute(select(func.count(Book.id)))).scalar() or 0
     total_copies = (await db.execute(select(func.count(BookCopy.id)))).scalar() or 0

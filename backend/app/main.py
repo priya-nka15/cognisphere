@@ -68,19 +68,19 @@ def create_app() -> FastAPI:
         )
 
     # ---- Routers ----
-    from app.health.router import router as health_router
-    from app.auth.router import router as auth_router
-    from app.users.router import router as users_router
-    from app.audit.router import router as audit_router
-    from app.catalogue.router import router as catalogue_router
-    from app.circulation.router import router as circulation_router
-    from app.search.router import router as search_router
-    from app.documents.router import router as documents_router
     from app.agents.router import router as agents_router
     from app.analytics.router import router as analytics_router
-    from app.studio.router import router as studio_router
-    from app.notifications.router import router as notifications_router
+    from app.audit.router import router as audit_router
+    from app.auth.router import router as auth_router
+    from app.catalogue.router import router as catalogue_router
+    from app.circulation.router import router as circulation_router
+    from app.documents.router import router as documents_router
+    from app.health.router import router as health_router
     from app.jobs.router import router as jobs_router
+    from app.notifications.router import router as notifications_router
+    from app.search.router import router as search_router
+    from app.studio.router import router as studio_router
+    from app.users.router import router as users_router
 
     app.include_router(health_router)
     app.include_router(auth_router)

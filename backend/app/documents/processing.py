@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import uuid
-from typing import Any
+
 import fitz  # PyMuPDF
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,7 +55,6 @@ async def process_document_pdf(db: AsyncSession, document_id: uuid.UUID) -> int:
             raise FileNotFoundError(f"Document file not found at {doc.file_path}")
 
         pdf = fitz.open(doc.file_path)
-        chunks_to_add = []
         chunk_idx = 0
 
         embedder = get_embedding_client()

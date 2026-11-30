@@ -73,7 +73,7 @@ class BookResponse(BaseModel):
     model_config = {"from_attributes": True}
 
     @classmethod
-    def from_book(cls, book) -> "BookResponse":
+    def from_book(cls, book) -> BookResponse:
         """Build response from ORM book with computed availability."""
         copies = book.copies or []
         return cls(

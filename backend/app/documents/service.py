@@ -4,15 +4,21 @@ from __future__ import annotations
 
 import math
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.agents.embedding_client import get_embedding_client
-from app.core.exceptions import ForbiddenError, NotFoundError
-from app.documents.models import DocType, Document, DocumentAccessLog, DocumentChunk, ProcessingStatus
+from app.core.exceptions import NotFoundError
+from app.documents.models import (
+    DocType,
+    Document,
+    DocumentAccessLog,
+    DocumentChunk,
+    ProcessingStatus,
+)
 from app.documents.processing import process_document_pdf
 from app.documents.schemas import DocumentResponse, SemanticSearchResult
 
@@ -21,7 +27,7 @@ def cosine_similarity(vec1: list[float], vec2: list[float]) -> float:
     """Compute cosine similarity between two float vectors."""
     if not vec1 or not vec2 or len(vec1) != len(vec2):
         return 0.0
-    dot = sum(a * b for a, b in zip(vec1, vec2))
+    dot = sum(a * b for a, b in zip(vec1, vec2, strict=False))
     mag1 = math.sqrt(sum(a * a for a in vec1))
     mag2 = math.sqrt(sum(b * b for b in vec2))
     if mag1 == 0 or mag2 == 0:
@@ -61,7 +67,7 @@ async def authorize_document(
 
     doc.is_authorized = True
     doc.authorized_by_id = librarian_id
-    doc.authorized_at = datetime.now(timezone.utc)
+    doc.authorized_at = datetime.now(UTC)
     await db.commit()
 
     # Trigger background/sync PDF parsing and vector generation
@@ -82,7 +88,7 @@ async def list_documents(
 ) -> list[DocumentResponse]:
     stmt = select(Document).options(selectinload(Document.chunks))
     if authorized_only:
-        stmt = stmt.where(Document.is_authorized == True)
+        stmt = stmt.where(Document.is_authorized)
     if doc_type:
         stmt = stmt.where(Document.doc_type == DocType(doc_type))
 
@@ -113,7 +119,7 @@ async def semantic_search(
         select(DocumentChunk)
         .join(Document)
         .options(selectinload(DocumentChunk.document))
-        .where(Document.is_authorized == True)
+        .where(Document.is_authorized)
     )
     if doc_type:
         stmt = stmt.where(Document.doc_type == DocType(doc_type))

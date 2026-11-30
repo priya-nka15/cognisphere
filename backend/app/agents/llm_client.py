@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from abc import ABC, abstractmethod
 from typing import Any
+
 from pydantic import BaseModel
 
 from app.core.config import get_settings

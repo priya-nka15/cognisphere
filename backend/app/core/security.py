@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from pwdlib import PasswordHash
@@ -39,7 +39,7 @@ def create_access_token(
     if expires_delta is None:
         expires_delta = timedelta(minutes=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
         "role": role,
@@ -62,10 +62,10 @@ def decode_access_token(token: str) -> dict:
         if payload.get("type") != "access":
             raise ValueError("Invalid token type")
         return payload
-    except jwt.ExpiredSignatureError:
-        raise ValueError("Token has expired")
+    except jwt.ExpiredSignatureError as e:
+        raise ValueError("Token has expired") from e
     except jwt.InvalidTokenError as e:
-        raise ValueError(f"Invalid token: {e}")
+        raise ValueError(f"Invalid token: {e}") from e
 
 
 # ---- Refresh Tokens ----

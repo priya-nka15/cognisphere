@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents import assistance_agent, collection_intelligence_agent, operations_agent, smart_search_agent
+from app.agents import (
+    assistance_agent,
+    collection_intelligence_agent,
+    operations_agent,
+    smart_search_agent,
+)
 from app.agents.llm_client import get_llm_client
 from app.auth.dependencies import get_current_user, require_role
 from app.auth.models import User

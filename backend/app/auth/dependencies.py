@@ -29,7 +29,7 @@ async def get_current_user(
     try:
         payload = decode_access_token(token)
     except ValueError as e:
-        raise UnauthorizedError(str(e))
+        raise UnauthorizedError(str(e)) from e
 
     user_id = payload.get("sub")
     if not user_id:
@@ -37,8 +37,8 @@ async def get_current_user(
 
     try:
         uid = uuid.UUID(user_id)
-    except ValueError:
-        raise UnauthorizedError("Invalid user ID in token")
+    except ValueError as e:
+        raise UnauthorizedError("Invalid user ID in token") from e
 
     result = await db.execute(select(User).where(User.id == uid))
     user = result.scalar_one_or_none()

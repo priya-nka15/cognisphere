@@ -7,6 +7,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 from typing import Any
+
 from pydantic import BaseModel
 
 from app.core.exceptions import ForbiddenError
@@ -47,7 +48,7 @@ class ToolRegistry:
     def get_definitions_for_role(self, role: str) -> list[dict[str, Any]]:
         """Get JSON schemas of tools permitted for the specific user role."""
         schemas = []
-        for name, (defn, _) in self._tools.items():
+        for _name, (defn, _) in self._tools.items():
             if role in defn.allowed_roles:
                 schemas.append({
                     "name": defn.name,

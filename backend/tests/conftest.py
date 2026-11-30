@@ -4,33 +4,29 @@ from __future__ import annotations
 
 import asyncio
 import os
+
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 # Set test environment
-os.environ["SECRET_KEY"] = "test-secret-key-at-least-32-chars-long-12345678"
-os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
+os.environ.setdefault("SECRET_KEY", "test-secret-key-at-least-32-chars-long-12345678")
+TEST_DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
-from app.core.database import Base, get_db
-from app.main import create_app
+from app.core.database import Base, get_db  # noqa: E402
+from app.main import create_app  # noqa: E402
 
-# In-memory SQLite async engine
-test_engine = create_async_engine(
-    "sqlite+aiosqlite:///:memory:",
-    connect_args={"check_same_thread": False},
-)
+engine_kwargs: dict = {"poolclass": NullPool}
+if TEST_DATABASE_URL.startswith("sqlite"):
+    engine_kwargs = {"connect_args": {"check_same_thread": False}}
+
+test_engine = create_async_engine(TEST_DATABASE_URL, **engine_kwargs)
 TestingSessionLocal = async_sessionmaker(
     test_engine, class_=AsyncSession, expire_on_commit=False
 )
-
-
-@pytest.fixture(scope="session")
-def event_loop():
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
 
 
 @pytest_asyncio.fixture(scope="function")

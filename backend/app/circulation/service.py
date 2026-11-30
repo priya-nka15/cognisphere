@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.auth.models import User
-from app.catalogue.models import Book, BookCopy, CopyStatus
+from app.catalogue.models import BookCopy, CopyStatus
 from app.circulation.models import BorrowRecord, BorrowStatus
 from app.circulation.schemas import BorrowRecordResponse, CirculationSummary
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
@@ -20,7 +20,7 @@ MAX_ACTIVE_LOANS_STUDENT = 3
 
 
 def _record_to_response(rec: BorrowRecord) -> BorrowRecordResponse:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     is_overdue = rec.status == BorrowStatus.ACTIVE and rec.due_date < now
     book_title = rec.copy.book.title if rec.copy and rec.copy.book else None
     book_id = rec.copy.book.id if rec.copy and rec.copy.book else None
@@ -90,7 +90,7 @@ async def issue_book(
         raise ConflictError(f"Book copy is currently {copy.status.value} and cannot be issued.")
 
     # 3. Create borrowing record & update copy status
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     due_date = now + timedelta(days=duration_days)
 
     record = BorrowRecord(
@@ -151,7 +151,7 @@ async def return_book(db: AsyncSession, copy_id: uuid.UUID) -> BorrowRecordRespo
     if not record:
         raise NotFoundError("No active borrowing record found for this copy")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     record.status = BorrowStatus.RETURNED
     record.return_date = now
     copy.status = CopyStatus.AVAILABLE
@@ -191,7 +191,7 @@ async def renew_book(
     if record.renewal_count >= MAX_RENEWALS:
         raise ConflictError(f"Maximum renewal limit of {MAX_RENEWALS} times reached")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     base_date = max(record.due_date, now)
     record.due_date = base_date + timedelta(days=duration_days)
     record.renewal_count += 1
@@ -234,7 +234,7 @@ async def list_circulation(
     count_stmt = select(func.count(BorrowRecord.id))
 
     if status_filter:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if status_filter == "overdue":
             cond = and_(BorrowRecord.status == BorrowStatus.ACTIVE, BorrowRecord.due_date < now)
         else:
@@ -256,8 +256,8 @@ async def list_circulation(
 
 async def get_summary(db: AsyncSession) -> CirculationSummary:
     """Get active, overdue, and returned summary counts."""
-    now = datetime.now(timezone.utc)
-    today_start = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
+    now = datetime.now(UTC)
+    today_start = datetime(now.year, now.month, now.day, tzinfo=UTC)
 
     active_count = (
         await db.execute(

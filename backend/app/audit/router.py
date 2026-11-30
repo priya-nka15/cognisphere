@@ -6,11 +6,10 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.audit.schemas import AuditLogListResponse, AuditLogResponse
 from app.audit import service as audit_service
+from app.audit.schemas import AuditLogListResponse, AuditLogResponse
 from app.auth.dependencies import require_role
 from app.auth.models import User
 from app.core.database import get_db

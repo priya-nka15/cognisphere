@@ -5,15 +5,14 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, Query
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_user, require_role
 from app.auth.models import User
 from app.auth.schemas import UserResponse, UserUpdate
 from app.core.database import get_db
-from app.users.schemas import UserListResponse, UserResponseItem, UserRoleUpdate, UserStatusUpdate
 from app.users import service as user_service
+from app.users.schemas import UserListResponse, UserResponseItem, UserRoleUpdate, UserStatusUpdate
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 

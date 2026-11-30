@@ -22,7 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
-class JobStatus(str, enum.Enum):
+class JobStatus(enum.StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -39,7 +39,12 @@ class BackgroundJob(Base):
     )
     job_type: Mapped[str] = mapped_column(String(100), nullable=False)
     status: Mapped[JobStatus] = mapped_column(
-        Enum(JobStatus, name="job_status", create_constraint=True),
+        Enum(
+            JobStatus,
+            name="job_status",
+            create_constraint=True,
+            values_callable=lambda obj: [e.value for e in obj],
+        ),
         default=JobStatus.PENDING,
         server_default="pending",
         nullable=False,

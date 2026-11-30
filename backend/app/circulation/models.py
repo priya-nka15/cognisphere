@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
-class BorrowStatus(str, enum.Enum):
+class BorrowStatus(enum.StrEnum):
     ACTIVE = "active"
     RETURNED = "returned"
     OVERDUE = "overdue"
