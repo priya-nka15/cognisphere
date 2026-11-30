@@ -16,6 +16,9 @@ from app.audit.models import AuditLog  # noqa: F401
 from app.catalogue.models import Book, Author, BookAuthor, BookCopy  # noqa: F401
 from app.circulation.models import BorrowRecord  # noqa: F401
 from app.search.models import SearchEvent  # noqa: F401
+from app.documents.models import Document, DocumentChunk, DocumentAccessLog  # noqa: F401
+from app.notifications.models import Notification  # noqa: F401
+from app.jobs.models import BackgroundJob  # noqa: F401
 
 config = context.config
 

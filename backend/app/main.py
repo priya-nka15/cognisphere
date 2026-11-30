@@ -75,6 +75,12 @@ def create_app() -> FastAPI:
     from app.catalogue.router import router as catalogue_router
     from app.circulation.router import router as circulation_router
     from app.search.router import router as search_router
+    from app.documents.router import router as documents_router
+    from app.agents.router import router as agents_router
+    from app.analytics.router import router as analytics_router
+    from app.studio.router import router as studio_router
+    from app.notifications.router import router as notifications_router
+    from app.jobs.router import router as jobs_router
 
     app.include_router(health_router)
     app.include_router(auth_router)
@@ -83,6 +89,12 @@ def create_app() -> FastAPI:
     app.include_router(catalogue_router)
     app.include_router(circulation_router)
     app.include_router(search_router)
+    app.include_router(documents_router)
+    app.include_router(agents_router)
+    app.include_router(analytics_router)
+    app.include_router(studio_router)
+    app.include_router(notifications_router)
+    app.include_router(jobs_router)
 
     return app
 

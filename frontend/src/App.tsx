@@ -9,6 +9,10 @@ import { CataloguePage } from './pages/CataloguePage';
 import { CirculationDeskPage } from './pages/CirculationDeskPage';
 import { MyLoansPage } from './pages/MyLoansPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { SmartSearchPage } from './pages/SmartSearchPage';
+import { AssistantPage } from './pages/AssistantPage';
+import { LearningStudioPage } from './pages/LearningStudioPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 
 export const App: React.FC = () => {
   return (
@@ -25,12 +29,16 @@ export const App: React.FC = () => {
               {/* Protected Routes for All Authenticated Users */}
               <Route element={<ProtectedRoute />}>
                 <Route path="/catalogue" element={<CataloguePage />} />
+                <Route path="/smart-search" element={<SmartSearchPage />} />
+                <Route path="/assistant" element={<AssistantPage />} />
+                <Route path="/studio" element={<LearningStudioPage />} />
                 <Route path="/my-loans" element={<MyLoansPage />} />
               </Route>
 
               {/* Librarian / Admin Protected Routes */}
               <Route element={<ProtectedRoute allowedRoles={['librarian', 'admin']} />}>
                 <Route path="/circulation" element={<CirculationDeskPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
               </Route>
 
               {/* Admin-Only Protected Routes */}
