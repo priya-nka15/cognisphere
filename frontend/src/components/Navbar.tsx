@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { BookOpen, Library, BookMarked, Users, LogOut, User as UserIcon } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
-  const { user, logout, isLibrarian, isAdmin } = useAuth();
+  const { user, logout, isStudent, isLibrarian, isAdmin } = useAuth();
   const location = useLocation();
 
   if (!user) return null;
@@ -39,53 +39,57 @@ export const Navbar: React.FC = () => {
                 <span>Catalogue</span>
               </Link>
 
-              <Link
-                to="/smart-search"
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
-                  isActive('/smart-search')
-                    ? 'bg-brand-50 text-brand-700 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <span className="text-amber-500 font-bold">✨</span>
-                <span>Smart Search</span>
-              </Link>
+              {isStudent && (
+                <>
+                  <Link
+                    to="/smart-search"
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
+                      isActive('/smart-search')
+                        ? 'bg-brand-50 text-brand-700 font-semibold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="text-amber-500 font-bold">✨</span>
+                    <span>Smart Search</span>
+                  </Link>
 
-              <Link
-                to="/assistant"
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
-                  isActive('/assistant')
-                    ? 'bg-brand-50 text-brand-700 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <span>💬</span>
-                <span>Assistance</span>
-              </Link>
+                  <Link
+                    to="/assistant"
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
+                      isActive('/assistant')
+                        ? 'bg-brand-50 text-brand-700 font-semibold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>💬</span>
+                    <span>Assistance</span>
+                  </Link>
 
-              <Link
-                to="/studio"
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
-                  isActive('/studio')
-                    ? 'bg-brand-50 text-brand-700 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <span>🎓</span>
-                <span>Learning Studio</span>
-              </Link>
+                  <Link
+                    to="/studio"
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
+                      isActive('/studio')
+                        ? 'bg-brand-50 text-brand-700 font-semibold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>🎓</span>
+                    <span>Learning Studio</span>
+                  </Link>
 
-              <Link
-                to="/my-loans"
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
-                  isActive('/my-loans')
-                    ? 'bg-brand-50 text-brand-700 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <BookMarked className="w-4 h-4" />
-                <span>My Loans</span>
-              </Link>
+                  <Link
+                    to="/my-loans"
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
+                      isActive('/my-loans')
+                        ? 'bg-brand-50 text-brand-700 font-semibold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    <BookMarked className="w-4 h-4" />
+                    <span>My Loans</span>
+                  </Link>
+                </>
+              )}
 
               {isLibrarian && (
                 <>
@@ -112,6 +116,18 @@ export const Navbar: React.FC = () => {
                     <span>📊</span>
                     <span>Analytics</span>
                   </Link>
+
+                  <Link
+                    to="/documents"
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
+                      isActive('/documents')
+                        ? 'bg-brand-50 text-brand-700 font-semibold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>📄</span>
+                    <span>Documents</span>
+                  </Link>
                 </>
               )}
 
@@ -134,7 +150,7 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2 px-3 py-1.5 bg-slate-100 rounded-full text-xs font-medium text-slate-700 border border-slate-200">
               <UserIcon className="w-3.5 h-3.5 text-slate-500" />
-              <span>{user.full_name}</span>
+              <span>{user.name}</span>
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider ${
                 user.role === 'admin'
                   ? 'bg-purple-100 text-purple-700'

@@ -93,7 +93,7 @@ async def list_pending_approvals(db: AsyncSession) -> list[NotificationResponse]
     for r in records:
         item = NotificationResponse.model_validate(r)
         if r.recipient:
-            item.recipient_name = r.recipient.full_name
+            item.recipient_name = r.recipient.name
             item.recipient_email = r.recipient.email
         out.append(item)
     return out

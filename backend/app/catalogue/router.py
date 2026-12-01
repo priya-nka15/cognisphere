@@ -156,3 +156,34 @@ async def add_copies(
         metadata={"count": len(created_copies)},
     )
     return [BookCopyResponse.model_validate(c) for c in created_copies]
+
+
+@router.patch("/copies/{copy_id}/status", response_model=BookCopyResponse)
+async def update_copy_status(
+    copy_id: uuid.UUID,
+    status_value: str = Query(..., pattern="^(available|borrowed|reserved|maintenance|lost)$"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("librarian", "admin")),
+):
+    """Update a physical book copy's status (Librarian/Admin only)."""
+    from sqlalchemy import select
+    from app.catalogue.models import BookCopy, CopyStatus
+    from app.core.exceptions import NotFoundError
+
+    copy = (await db.execute(select(BookCopy).where(BookCopy.id == copy_id))).scalar_one_or_none()
+    if not copy:
+        raise NotFoundError("Book copy not found")
+
+    copy.status = CopyStatus(status_value)
+    await db.commit()
+    await db.refresh(copy)
+
+    await log_action(
+        db=db,
+        actor_id=current_user.id,
+        action="book.copy.status_update",
+        resource_type="book_copy",
+        resource_id=str(copy_id),
+        metadata={"status": status_value},
+    )
+    return BookCopyResponse.model_validate(copy)

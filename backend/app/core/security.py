@@ -8,23 +8,43 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from pwdlib import PasswordHash
-from pwdlib.hashers.argon2 import Argon2Hasher
+
+try:
+    from pwdlib import PasswordHash
+    from pwdlib.hashers.argon2 import Argon2Hasher
+
+    pwd_context = PasswordHash((Argon2Hasher(),))
+except Exception:
+    pwd_context = None
 
 from app.core.config import get_settings
-
-pwd_context = PasswordHash((Argon2Hasher(),))
 
 # ---- Password Hashing ----
 
 def hash_password(password: str) -> str:
-    """Hash a password using Argon2."""
-    return pwd_context.hash(password)
+    """Hash a password using Argon2 (with PBKDF2-SHA256 fallback if argon2 is unavailable)."""
+    if pwd_context is not None:
+        try:
+            return pwd_context.hash(password)
+        except Exception:
+            pass
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 200_000)
+    return f"pbkdf2_sha256${salt}${dk.hex()}"
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash."""
-    return pwd_context.verify(plain_password, hashed_password)
+    if hashed_password.startswith("pbkdf2_sha256$"):
+        try:
+            _, salt, expected_hex = hashed_password.split("$", 2)
+            dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 200_000)
+            return secrets.compare_digest(dk.hex(), expected_hex)
+        except Exception:
+            return False
+    if pwd_context is not None:
+        return pwd_context.verify(plain_password, hashed_password)
+    return False
 
 
 # ---- JWT Tokens ----

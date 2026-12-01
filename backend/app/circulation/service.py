@@ -19,19 +19,26 @@ MAX_RENEWALS = 2
 MAX_ACTIVE_LOANS_STUDENT = 3
 
 
+def _ensure_utc(dt: datetime) -> datetime:
+    """Ensure a datetime is timezone-aware UTC."""
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+
 def _record_to_response(rec: BorrowRecord) -> BorrowRecordResponse:
     now = datetime.now(timezone.utc)
-    is_overdue = rec.status == BorrowStatus.ACTIVE and rec.due_date < now
+    is_overdue = rec.status == BorrowStatus.ACTIVE and _ensure_utc(rec.due_date) < now
     book_title = rec.copy.book.title if rec.copy and rec.copy.book else None
     book_id = rec.copy.book.id if rec.copy and rec.copy.book else None
     copy_number = rec.copy.copy_number if rec.copy else None
     user_name = rec.user.name if rec.user else None
+    user_usn = rec.user.usn if rec.user else None
     user_email = rec.user.email if rec.user else None
 
     return BorrowRecordResponse(
         id=rec.id,
         user_id=rec.user_id,
         user_name=user_name,
+        user_usn=user_usn,
         user_email=user_email,
         copy_id=rec.copy_id,
         book_id=book_id,
@@ -49,30 +56,43 @@ def _record_to_response(rec: BorrowRecord) -> BorrowRecordResponse:
 
 async def issue_book(
     db: AsyncSession,
-    user_id: uuid.UUID,
     copy_id: uuid.UUID,
+    user_id: uuid.UUID | None = None,
+    usn: str | None = None,
     duration_days: int = 14,
     issued_by_id: uuid.UUID | None = None,
 ) -> BorrowRecordResponse:
-    """Issue a book copy to a user with row-level locking."""
-    # 1. Verify user exists and check active loan limit
-    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
-    if not user:
-        raise NotFoundError("User not found")
+    """Issue a book copy to a user (by USN or user_id) with row-level locking."""
+    # 1. Verify user exists by USN or user_id
+    user = None
+    if usn and usn.strip():
+        normalized_usn = usn.strip().upper()
+        user = (
+            await db.execute(select(User).where(func.upper(User.usn) == normalized_usn))
+        ).scalar_one_or_none()
+        if not user:
+            raise NotFoundError(f"No student found with USN '{normalized_usn}'")
+    elif user_id:
+        user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+        if not user:
+            raise NotFoundError("User not found")
+    else:
+        raise ValidationError("Either student USN or user_id must be provided")
+
     if not user.is_active:
         raise ValidationError("User account is inactive")
 
     active_count = (
         await db.execute(
             select(func.count(BorrowRecord.id)).where(
-                and_(BorrowRecord.user_id == user_id, BorrowRecord.status == BorrowStatus.ACTIVE)
+                and_(BorrowRecord.user_id == user.id, BorrowRecord.status == BorrowStatus.ACTIVE)
             )
         )
     ).scalar() or 0
 
-    if user.role == "student" and active_count >= MAX_ACTIVE_LOANS_STUDENT:
+    if user.role.value == "student" and active_count >= MAX_ACTIVE_LOANS_STUDENT:
         raise ConflictError(
-            f"User has reached the maximum borrowing limit of {MAX_ACTIVE_LOANS_STUDENT} active books."
+            f"Student has reached the maximum borrowing limit of {MAX_ACTIVE_LOANS_STUDENT} active books."
         )
 
     # 2. Lock the copy row to prevent concurrent race condition issues
@@ -94,7 +114,7 @@ async def issue_book(
     due_date = now + timedelta(days=duration_days)
 
     record = BorrowRecord(
-        user_id=user_id,
+        user_id=user.id,
         copy_id=copy_id,
         issued_by_id=issued_by_id,
         borrow_date=now,
@@ -160,11 +180,55 @@ async def return_book(db: AsyncSession, copy_id: uuid.UUID) -> BorrowRecordRespo
     return _record_to_response(record)
 
 
+async def validate_renewable_record(
+    db: AsyncSession,
+    record_id: uuid.UUID,
+    user_id: uuid.UUID | None = None,
+    reject_overdue: bool = False,
+) -> tuple[str, list[str]]:
+    """Verify a borrow record is eligible for renewal and return (book_title, author_names)."""
+    record = (
+        await db.execute(
+            select(BorrowRecord)
+            .options(
+                selectinload(BorrowRecord.copy)
+                .selectinload(BookCopy.book)
+                .selectinload(Book.authors)
+            )
+            .where(BorrowRecord.id == record_id)
+        )
+    ).scalar_one_or_none()
+
+    if not record:
+        raise NotFoundError("Borrow record not found")
+
+    if user_id and record.user_id != user_id:
+        raise ValidationError("You are not authorized to renew this record")
+
+    if record.status != BorrowStatus.ACTIVE:
+        raise ConflictError("Only active borrowings can be renewed")
+
+    now = datetime.now(timezone.utc)
+    if reject_overdue and _ensure_utc(record.due_date) < now:
+        raise ConflictError(
+            "Overdue books cannot be renewed online. Please return the book directly to the library."
+        )
+
+    if record.renewal_count >= MAX_RENEWALS:
+        raise ConflictError(f"Maximum renewal limit of {MAX_RENEWALS} times reached")
+
+    book = record.copy.book if record.copy else None
+    book_title = book.title if book else ""
+    author_names = [a.name for a in book.authors] if book and book.authors else []
+    return book_title, author_names
+
+
 async def renew_book(
     db: AsyncSession,
     record_id: uuid.UUID,
     duration_days: int = 14,
     user_id: uuid.UUID | None = None,
+    reject_overdue: bool = False,
 ) -> BorrowRecordResponse:
     """Renew an active borrowing record."""
     record = (
@@ -188,11 +252,17 @@ async def renew_book(
     if record.status != BorrowStatus.ACTIVE:
         raise ConflictError("Only active borrowings can be renewed")
 
+    now = datetime.now(timezone.utc)
+    due_date_utc = _ensure_utc(record.due_date)
+    if reject_overdue and due_date_utc < now:
+        raise ConflictError(
+            "Overdue books cannot be renewed online. Please return the book directly to the library."
+        )
+
     if record.renewal_count >= MAX_RENEWALS:
         raise ConflictError(f"Maximum renewal limit of {MAX_RENEWALS} times reached")
 
-    now = datetime.now(timezone.utc)
-    base_date = max(record.due_date, now)
+    base_date = max(due_date_utc, now)
     record.due_date = base_date + timedelta(days=duration_days)
     record.renewal_count += 1
 

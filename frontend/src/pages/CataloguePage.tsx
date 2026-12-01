@@ -327,10 +327,55 @@ export const CataloguePage: React.FC = () => {
 
             {/* Copies and Shelf Location */}
             <div className="mt-4 pt-4 border-t border-slate-100">
-              <h4 className="text-sm font-bold text-slate-900 flex items-center space-x-2 mb-3">
-                <Layers className="w-4 h-4 text-brand-600" />
-                <span>Physical Copies & Availability</span>
-              </h4>
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                  <Layers className="w-4 h-4 text-brand-600" />
+                  <span>Physical Copies & Availability</span>
+                </h4>
+
+                {isLibrarian && (
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={async () => {
+                        const nextNum =
+                          selectedBook.copies.reduce((max, c) => Math.max(max, c.copy_number), 0) + 1;
+                        try {
+                          await api.post(`/catalogue/books/${selectedBook.id}/copies`, [
+                            {
+                              copy_number: nextNum,
+                              location: `Stack ${selectedBook.subject ? selectedBook.subject.slice(0, 3).toUpperCase() : 'GEN'}-Shelf ${nextNum}`,
+                              status: 'available',
+                            },
+                          ]);
+                          const updated = await api.get(`/catalogue/books/${selectedBook.id}`);
+                          setSelectedBook(updated.data);
+                          fetchBooks();
+                        } catch (err: any) {
+                          alert(err.response?.data?.detail || 'Failed to add copy');
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold"
+                    >
+                      + Add Copy
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (!confirm(`Delete "${selectedBook.title}" from catalogue?`)) return;
+                        try {
+                          await api.delete(`/catalogue/books/${selectedBook.id}`);
+                          setSelectedBook(null);
+                          fetchBooks();
+                        } catch (err: any) {
+                          alert(err.response?.data?.detail || 'Failed to delete book');
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold"
+                    >
+                      Delete Book
+                    </button>
+                  </div>
+                )}
+              </div>
 
               {selectedBook.copies.length === 0 ? (
                 <p className="text-xs text-slate-400 italic">No copies registered in system.</p>
@@ -354,17 +399,69 @@ export const CataloguePage: React.FC = () => {
                         </div>
                       </div>
 
-                      <span
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider ${
-                          copy.status === 'available'
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : copy.status === 'borrowed'
-                            ? 'bg-amber-100 text-amber-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {copy.status}
-                      </span>
+                      <div className="flex items-center space-x-2">
+                        {isLibrarian && copy.status === 'borrowed' && (
+                          <button
+                            onClick={async () => {
+                              try {
+                                await api.post('/circulation/return', { copy_id: copy.id });
+                                const updated = await api.get(`/catalogue/books/${selectedBook.id}`);
+                                setSelectedBook(updated.data);
+                                fetchBooks();
+                              } catch (err: any) {
+                                alert(err.response?.data?.detail || 'Failed to return copy');
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm"
+                          >
+                            Mark Returned
+                          </button>
+                        )}
+
+                        {isLibrarian ? (
+                          <select
+                            value={copy.status}
+                            onChange={async (e) => {
+                              const newStatus = e.target.value;
+                              try {
+                                await api.patch(`/catalogue/copies/${copy.id}/status`, null, {
+                                  params: { status_value: newStatus },
+                                });
+                                const updated = await api.get(`/catalogue/books/${selectedBook.id}`);
+                                setSelectedBook(updated.data);
+                                fetchBooks();
+                              } catch (err: any) {
+                                alert(err.response?.data?.detail || 'Failed to update copy status');
+                              }
+                            }}
+                            className={`text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider border focus:outline-none ${
+                              copy.status === 'available'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : copy.status === 'borrowed'
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            <option value="available">Available</option>
+                            <option value="borrowed">Taken / Borrowed</option>
+                            <option value="reserved">Reserved</option>
+                            <option value="maintenance">Maintenance</option>
+                            <option value="lost">Lost</option>
+                          </select>
+                        ) : (
+                          <span
+                            className={`text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider ${
+                              copy.status === 'available'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : copy.status === 'borrowed'
+                                ? 'bg-amber-100 text-amber-700'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {copy.status === 'borrowed' ? 'Taken' : copy.status}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>

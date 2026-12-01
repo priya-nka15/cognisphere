@@ -62,9 +62,14 @@ def create_app() -> FastAPI:
     @app.exception_handler(Exception)
     async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         logger.error(f"Unhandled exception: {exc}", exc_info=True)
+        detail = (
+            f"{type(exc).__name__}: {exc}"
+            if settings.is_development
+            else "An unexpected error occurred"
+        )
         return JSONResponse(
             status_code=500,
-            content={"detail": "An unexpected error occurred", "error_code": "INTERNAL_ERROR"},
+            content={"detail": detail, "error_code": "INTERNAL_ERROR"},
         )
 
     # ---- Routers ----

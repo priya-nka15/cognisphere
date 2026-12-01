@@ -4,10 +4,9 @@ import { api } from '../api/client';
 export interface User {
   id: string;
   email: string;
-  full_name: string;
+  name: string;
   role: 'student' | 'librarian' | 'admin';
   is_active: boolean;
-  is_verified: boolean;
 }
 
 interface AuthContextType {
@@ -50,6 +49,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = (token: string, userData: User) => {
     localStorage.setItem('access_token', token);
+    api.defaults.headers.common.Authorization = `Bearer ${token}`;
     setUser(userData);
   };
 

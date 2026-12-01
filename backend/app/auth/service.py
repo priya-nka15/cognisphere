@@ -30,20 +30,33 @@ MAX_LOGIN_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 
 
+def _ensure_utc(dt: datetime) -> datetime:
+    """Ensure a datetime is timezone-aware UTC (handles SQLite naive datetimes)."""
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+
 class AuthService:
     """Handles authentication operations."""
 
     @staticmethod
     async def register(db: AsyncSession, data: RegisterRequest) -> User:
         """Register a new user."""
+        normalized_email = data.email.strip().lower()
         # Check email uniqueness
-        existing = await db.execute(select(User).where(User.email == data.email))
+        existing = await db.execute(select(User).where(User.email == normalized_email))
         if existing.scalar_one_or_none():
             raise ConflictError("An account with this email already exists")
 
+        normalized_usn = data.usn.strip().upper() if data.usn and data.usn.strip() else None
+        if normalized_usn:
+            existing_usn = await db.execute(select(User).where(User.usn == normalized_usn))
+            if existing_usn.scalar_one_or_none():
+                raise ConflictError(f"An account with USN '{normalized_usn}' already exists")
+
         user = User(
-            name=data.name,
-            email=data.email,
+            name=data.name.strip(),
+            usn=normalized_usn,
+            email=normalized_email,
             password_hash=hash_password(data.password),
             role=UserRole.STUDENT,
         )
@@ -64,8 +77,13 @@ class AuthService:
         """Authenticate user and return (user, access_token, raw_refresh_token)."""
         settings = get_settings()
 
-        # Find user
-        result = await db.execute(select(User).where(User.email == data.email))
+        # Find user by email or USN (case-insensitive)
+        identifier = data.email.strip()
+        if "@" in identifier:
+            result = await db.execute(select(User).where(User.email == identifier.lower()))
+        else:
+            from sqlalchemy import func
+            result = await db.execute(select(User).where(func.upper(User.usn) == identifier.upper()))
         user = result.scalar_one_or_none()
 
         if not user:
@@ -76,11 +94,17 @@ class AuthService:
 
         # Check lockout
         now = datetime.now(timezone.utc)
-        if user.locked_until and user.locked_until > now:
-            remaining = int((user.locked_until - now).total_seconds() / 60) + 1
-            raise UnauthorizedError(
-                f"Account is locked. Try again in {remaining} minute(s)"
+        if user.locked_until:
+            locked_until = (
+                user.locked_until.replace(tzinfo=timezone.utc)
+                if user.locked_until.tzinfo is None
+                else user.locked_until
             )
+            if locked_until > now:
+                remaining = int((locked_until - now).total_seconds() / 60) + 1
+                raise UnauthorizedError(
+                    f"Account is locked. Try again in {remaining} minute(s)"
+                )
 
         # Verify password
         if not verify_password(data.password, user.password_hash):
@@ -145,7 +169,7 @@ class AuthService:
             raise UnauthorizedError("Refresh token reuse detected. Please log in again")
 
         # Check expiry
-        if token.expires_at < now:
+        if _ensure_utc(token.expires_at) < now:
             raise UnauthorizedError("Refresh token has expired")
 
         # Load user
@@ -219,7 +243,7 @@ class AuthService:
             raise UnauthorizedError("Invalid reset token")
         if reset.used_at is not None:
             raise UnauthorizedError("Reset token has already been used")
-        if reset.expires_at < now:
+        if _ensure_utc(reset.expires_at) < now:
             raise UnauthorizedError("Reset token has expired")
 
         # Update password

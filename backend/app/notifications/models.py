@@ -44,7 +44,7 @@ class Notification(Base):
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[NotificationStatus] = mapped_column(
-        Enum(NotificationStatus, name="notification_status", create_constraint=True),
+        Enum(NotificationStatus, name="notification_status", values_callable=lambda x: [e.value for e in x], create_constraint=True),
         default=NotificationStatus.DRAFT,
         server_default="draft",
         nullable=False,

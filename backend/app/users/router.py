@@ -38,6 +38,42 @@ async def update_current_user(
     return UserResponse.model_validate(current_user)
 
 
+@router.get("/students", response_model=UserListResponse)
+async def list_students(
+    search: str | None = Query(None),
+    _staff: User = Depends(require_role("librarian", "admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    """List student accounts for circulation desk issue lookup (librarian/admin)."""
+    users, total = await user_service.get_users(db, page=1, page_size=200, role="student", search=search)
+    return UserListResponse(
+        users=[UserResponseItem.model_validate(u) for u in users],
+        total=total,
+        page=1,
+        page_size=200,
+    )
+
+
+@router.post("/students", response_model=UserResponse, status_code=201)
+async def create_student_by_staff(
+    data: dict,
+    _staff: User = Depends(require_role("librarian", "admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Allow librarian or admin to register a new student directly."""
+    from app.auth.schemas import RegisterRequest
+    from app.auth.service import AuthService
+
+    req = RegisterRequest(
+        name=data.get("name", ""),
+        usn=data.get("usn"),
+        email=data.get("email", ""),
+        password=data.get("password") or "StudentPassword@123",
+    )
+    user = await AuthService.register(db, req)
+    return UserResponse.model_validate(user)
+
+
 @router.get("", response_model=UserListResponse)
 async def list_users(
     page: int = Query(1, ge=1),

@@ -13,6 +13,7 @@ import { SmartSearchPage } from './pages/SmartSearchPage';
 import { AssistantPage } from './pages/AssistantPage';
 import { LearningStudioPage } from './pages/LearningStudioPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
+import { DocumentsManagerPage } from './pages/DocumentsManagerPage';
 
 export const App: React.FC = () => {
   return (
@@ -39,6 +40,7 @@ export const App: React.FC = () => {
               <Route element={<ProtectedRoute allowedRoles={['librarian', 'admin']} />}>
                 <Route path="/circulation" element={<CirculationDeskPage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/documents" element={<DocumentsManagerPage />} />
               </Route>
 
               {/* Admin-Only Protected Routes */}

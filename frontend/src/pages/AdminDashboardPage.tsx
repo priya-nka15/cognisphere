@@ -17,7 +17,7 @@ import {
 interface UserData {
   id: string;
   email: string;
-  full_name: string;
+  name: string;
   role: string;
   is_active: boolean;
   created_at: string;
@@ -179,7 +179,7 @@ export const AdminDashboardPage: React.FC = () => {
                   {users.map((u) => (
                     <tr key={u.id} className="hover:bg-slate-50/70">
                       <td className="px-6 py-4">
-                        <span className="font-semibold text-slate-900 block">{u.full_name}</span>
+                        <span className="font-semibold text-slate-900 block">{u.name}</span>
                         <span className="text-xs text-slate-400">{u.email}</span>
                       </td>
                       <td className="px-6 py-4">

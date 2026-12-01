@@ -27,6 +27,7 @@ class UserListResponse(BaseModel):
 class UserResponseItem(BaseModel):
     id: uuid.UUID
     name: str
+    usn: str | None = None
     email: str
     role: str
     is_active: bool

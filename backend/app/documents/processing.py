@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import uuid
 from typing import Any
-import fitz  # PyMuPDF
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -51,6 +50,8 @@ async def process_document_pdf(db: AsyncSession, document_id: uuid.UUID) -> int:
     await db.commit()
 
     try:
+        import fitz  # PyMuPDF
+
         if not os.path.exists(doc.file_path):
             raise FileNotFoundError(f"Document file not found at {doc.file_path}")
 

@@ -27,6 +27,7 @@ class User(Base):
         server_default=text("gen_random_uuid()"),
     )
     name: Mapped[str] = mapped_column("name", String(255), nullable=False)
+    usn: Mapped[str | None] = mapped_column(String(50), unique=True, nullable=True, index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[UserRole] = mapped_column(

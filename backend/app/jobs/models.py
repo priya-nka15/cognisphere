@@ -39,7 +39,7 @@ class BackgroundJob(Base):
     )
     job_type: Mapped[str] = mapped_column(String(100), nullable=False)
     status: Mapped[JobStatus] = mapped_column(
-        Enum(JobStatus, name="job_status", create_constraint=True),
+        Enum(JobStatus, name="job_status", values_callable=lambda x: [e.value for e in x], create_constraint=True),
         default=JobStatus.PENDING,
         server_default="pending",
         nullable=False,

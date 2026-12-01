@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import log_action
 from app.auth.dependencies import get_current_user, require_role
 from app.auth.models import User
 from app.circulation import service as circ_service
+from app.circulation.photo_verifier import verify_gps_book_photo
 from app.circulation.schemas import (
     BorrowRecordResponse,
     CirculationListResponse,
@@ -34,6 +35,7 @@ async def issue_book_endpoint(
     record = await circ_service.issue_book(
         db=db,
         user_id=payload.user_id,
+        usn=payload.usn,
         copy_id=payload.copy_id,
         duration_days=payload.duration_days,
         issued_by_id=current_user.id,
@@ -45,7 +47,8 @@ async def issue_book_endpoint(
         resource_type="borrow_record",
         resource_id=str(record.id),
         metadata={
-            "user_id": str(payload.user_id),
+            "user_id": str(record.user_id),
+            "usn": payload.usn,
             "copy_id": str(payload.copy_id),
             "due_date": record.due_date.isoformat(),
         },
@@ -59,7 +62,7 @@ async def return_book_endpoint(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role("librarian", "admin")),
 ):
-    """Process a book return at circulation desk (Librarian/Admin)."""
+    """Process a book return at circulation desk with borrower, GPS & photo verification."""
     record = await circ_service.return_book(db=db, copy_id=payload.copy_id)
     await log_action(
         db=db,
@@ -67,7 +70,13 @@ async def return_book_endpoint(
         action="circulation.return",
         resource_type="borrow_record",
         resource_id=str(record.id),
-        metadata={"copy_id": str(payload.copy_id)},
+        metadata={
+            "copy_id": str(payload.copy_id),
+            "verified_usn": payload.verified_usn,
+            "gps_coords": payload.gps_coords,
+            "photo_attached": payload.photo_attached,
+            "condition_notes": payload.condition_notes,
+        },
     )
     return record
 
@@ -76,15 +85,15 @@ async def return_book_endpoint(
 async def renew_book_endpoint(
     payload: RenewRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("librarian", "admin")),
 ):
-    """Renew an active loan (Students can renew their own, Librarians/Admins can renew any)."""
-    user_id_restriction = current_user.id if current_user.role == "student" else None
+    """Renew an active loan directly at the library desk (Librarian/Admin only)."""
     record = await circ_service.renew_book(
         db=db,
         record_id=payload.record_id,
         duration_days=payload.duration_days,
-        user_id=user_id_restriction,
+        user_id=None,
+        reject_overdue=False,
     )
     await log_action(
         db=db,
@@ -92,7 +101,65 @@ async def renew_book_endpoint(
         action="circulation.renew",
         resource_type="borrow_record",
         resource_id=str(record.id),
-        metadata={"new_due_date": record.due_date.isoformat()},
+        metadata={
+            "new_due_date": record.due_date.isoformat(),
+            "online_student_renewal": False,
+            "condition_notes": payload.condition_notes,
+        },
+    )
+    return record
+
+
+@router.post("/renew-online", response_model=BorrowRecordResponse)
+async def renew_online_with_photo_endpoint(
+    record_id: uuid.UUID = Form(...),
+    duration_days: int = Form(14, ge=1, le=30),
+    gps_coords: str | None = Form(None),
+    condition_notes: str | None = Form(None),
+    photo: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Renew an active loan online by verifying book name & photo timing from uploaded GPS photo."""
+    is_student = current_user.role.value == "student"
+    user_id_restriction = current_user.id if is_student else None
+
+    book_title, author_names = await circ_service.validate_renewable_record(
+        db=db,
+        record_id=record_id,
+        user_id=user_id_restriction,
+        reject_overdue=is_student,
+    )
+
+    photo_bytes = await photo.read()
+    verification = await verify_gps_book_photo(
+        photo_bytes,
+        book_title,
+        author_names=author_names,
+    )
+
+    record = await circ_service.renew_book(
+        db=db,
+        record_id=record_id,
+        duration_days=duration_days,
+        user_id=user_id_restriction,
+        reject_overdue=is_student,
+    )
+    await log_action(
+        db=db,
+        actor_id=current_user.id,
+        action="circulation.renew_online",
+        resource_type="borrow_record",
+        resource_id=str(record.id),
+        metadata={
+            "new_due_date": record.due_date.isoformat(),
+            "online_student_renewal": is_student,
+            "gps_coords": gps_coords,
+            "matched_title_tokens": verification.matched_tokens,
+            "verified_timestamp": verification.verified_timestamp.isoformat(),
+            "timestamp_source": verification.timestamp_source,
+            "condition_notes": condition_notes,
+        },
     )
     return record
 

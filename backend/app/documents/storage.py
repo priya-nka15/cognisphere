@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import uuid
-import aiofiles
 
 MAX_FILE_SIZE = 25 * 1024 * 1024  # 25MB
 ALLOWED_MIME_TYPES = ["application/pdf"]
@@ -27,7 +26,7 @@ async def save_uploaded_file(file_bytes: bytes, original_filename: str) -> tuple
     file_id = str(uuid.uuid4())
     stored_path = os.path.join(UPLOAD_DIR, f"{file_id}{ext}")
 
-    async with aiofiles.open(stored_path, "wb") as f:
-        await f.write(file_bytes)
+    with open(stored_path, "wb") as f:
+        f.write(file_bytes)
 
     return stored_path, size

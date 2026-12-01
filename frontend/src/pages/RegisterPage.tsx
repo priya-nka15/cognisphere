@@ -1,12 +1,26 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../api/client';
-import { BookOpen, User, Mail, KeyRound, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { BookOpen, User, Mail, KeyRound, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+
+function extractErrorMessage(err: any, fallback: string): string {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ');
+  }
+  if (err?.response?.status === 500 && !detail) {
+    return 'Backend server error or not running on port 8000. Check your backend terminal.';
+  }
+  return err?.message || fallback;
+}
 
 export const RegisterPage: React.FC = () => {
   const [fullName, setFullName] = useState('');
+  const [usn, setUsn] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -19,16 +33,18 @@ export const RegisterPage: React.FC = () => {
 
     try {
       await api.post('/auth/register', {
-        full_name: fullName,
-        email,
+        name: fullName.trim(),
+        usn: usn.trim() ? usn.trim().toUpperCase() : null,
+        email: email.trim().toLowerCase(),
         password,
       });
       setSuccess(true);
-      setTimeout(() => {
-        navigate('/login');
-      }, 2000);
+      setFullName('');
+      setUsn('');
+      setEmail('');
+      setPassword('');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Registration failed.');
+      setError(extractErrorMessage(err, 'Registration failed. Please check your details and try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -56,9 +72,27 @@ export const RegisterPage: React.FC = () => {
           )}
 
           {success && (
-            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start space-x-3 text-emerald-700 text-sm">
-              <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5" />
-              <span>Registration successful! Redirecting to login...</span>
+            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm space-y-2">
+              <div className="flex items-start space-x-2">
+                <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5 text-emerald-600" />
+                <span className="font-medium">Student registered successfully! You can register another student below or sign in.</span>
+              </div>
+              <div className="flex space-x-2 pl-7">
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+                >
+                  Go to Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSuccess(false)}
+                  className="px-3 py-1 rounded-lg border border-emerald-300 text-emerald-700 text-xs font-semibold hover:bg-emerald-100"
+                >
+                  Register Another
+                </button>
+              </div>
             </div>
           )}
 
@@ -76,6 +110,23 @@ export const RegisterPage: React.FC = () => {
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Aarav Sharma"
                   className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm text-slate-800"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                Student USN
+              </label>
+              <div className="relative">
+                <BookOpen className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  required
+                  value={usn}
+                  onChange={(e) => setUsn(e.target.value.toUpperCase())}
+                  placeholder="e.g. 1RN24CS101"
+                  className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm text-slate-800 uppercase font-mono"
                 />
               </div>
             </div>
@@ -104,23 +155,32 @@ export const RegisterPage: React.FC = () => {
               <div className="relative">
                 <KeyRound className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
-                  className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm text-slate-800"
+                  className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm text-slate-800"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
             <button
               type="submit"
-              disabled={submitting || success}
+              disabled={submitting}
               className="w-full mt-2 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-500/25 transition-all disabled:opacity-50"
             >
-              {submitting ? 'Creating...' : 'Register'}
+              {submitting ? 'Creating...' : 'Register Student'}
             </button>
           </form>
 

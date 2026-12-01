@@ -2,11 +2,24 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
-import { BookOpen, KeyRound, Mail, AlertCircle, ShieldCheck } from 'lucide-react';
+import { BookOpen, KeyRound, Mail, AlertCircle, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+
+function extractErrorMessage(err: any, fallback: string): string {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ');
+  }
+  if (err?.response?.status === 500 && !detail) {
+    return 'Backend server error or not running on port 8000. Check your backend terminal.';
+  }
+  return err?.message || fallback;
+}
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { login } = useAuth();
@@ -17,7 +30,7 @@ export const LoginPage: React.FC = () => {
     setError(null);
     setSubmitting(true);
 
-    const loginEmail = customEmail || email;
+    const loginEmail = (customEmail || email).trim();
     const loginPassword = customPass || password;
 
     try {
@@ -26,10 +39,17 @@ export const LoginPage: React.FC = () => {
         password: loginPassword,
       });
       const { access_token, user } = res.data;
-      login(access_token, user);
+      let resolvedUser = user;
+      if (!resolvedUser) {
+        const meRes = await api.get('/auth/me', {
+          headers: { Authorization: `Bearer ${access_token}` },
+        });
+        resolvedUser = meRes.data;
+      }
+      login(access_token, resolvedUser);
       navigate('/catalogue');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Invalid email or password.');
+      setError(extractErrorMessage(err, 'Invalid email or password.'));
     } finally {
       setSubmitting(false);
     }
@@ -67,16 +87,16 @@ export const LoginPage: React.FC = () => {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Institutional Email
+                Email or Student USN
               </label>
               <div className="relative">
                 <Mail className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="email"
+                  type="text"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@rnsit.ac.in"
+                  placeholder="name@rnsit.ac.in or 1RN24CS101"
                   className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent text-sm transition-all text-slate-800"
                 />
               </div>
@@ -89,13 +109,22 @@ export const LoginPage: React.FC = () => {
               <div className="relative">
                 <KeyRound className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent text-sm transition-all text-slate-800"
+                  className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent text-sm transition-all text-slate-800"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 

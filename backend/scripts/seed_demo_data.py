@@ -41,12 +41,14 @@ DEMO_USERS = [
         "email": "student1@rnsit.ac.in",
         "password": "StudentPassword@123",
         "full_name": "Aarav Sharma (5th Sem CSE)",
+        "usn": "1RN24CS001",
         "role": "student",
     },
     {
         "email": "student2@rnsit.ac.in",
         "password": "StudentPassword@123",
         "full_name": "Diya Patel (5th Sem ISE)",
+        "usn": "1RN24IS012",
         "role": "student",
     },
 ]
@@ -159,6 +161,7 @@ async def seed() -> None:
                     email=u_data["email"],
                     password_hash=hash_password(u_data["password"]),
                     name=u_data["full_name"],
+                    usn=u_data.get("usn"),
                     role=u_data["role"],
                     is_active=True,
                 )
@@ -167,6 +170,8 @@ async def seed() -> None:
                 user_map[u_data["email"]] = u
                 print(f"Created user: {u.email} ({u.role})")
             else:
+                if u_data.get("usn") and not existing.usn:
+                    existing.usn = u_data["usn"]
                 user_map[u_data["email"]] = existing
                 print(f"User exists: {existing.email}")
 
@@ -289,6 +294,131 @@ async def seed() -> None:
                     user_role="student",
                 )
             )
+
+        # 5. Seed Sample Authorized Academic & Policy Documents for ALL Books
+        print("\n--- Seeding Authorized Documents ---")
+        from app.documents.models import DocType, Document, DocumentChunk, ProcessingStatus
+        from app.agents.embedding_client import get_embedding_client
+
+        embedder = get_embedding_client()
+        demo_docs = [
+            {
+                "title": "RNSIT Central Library Policy & Circulation Manual",
+                "doc_type": DocType.POLICY,
+                "file_path": "storage/documents/demo_policy.pdf",
+                "chunks": [
+                    (1, "Section 1.2 Library Hours: The RNSIT Central Library operates Monday to Saturday from 8:30 AM to 8:00 PM. During semester examinations, the reading hall remains open until 10:00 PM."),
+                    (2, "Section 2.1 Borrowing Privileges: Undergraduate students may borrow up to 3 books simultaneously for a standard period of 14 days, renewable up to 2 times if no reservation hold exists."),
+                ],
+            },
+            {
+                "title": "Introduction to Algorithms (CLRS) — Study Companion PDF",
+                "doc_type": DocType.LEARNING_MATERIAL,
+                "file_path": "storage/documents/clrs_algorithms.pdf",
+                "chunks": [
+                    (1, "Asymptotic Analysis: Big-O notation characterizes the upper bound of an algorithm's growth rate. Merge Sort achieves O(n log n) worst-case time complexity using divide-and-conquer."),
+                    (2, "Graph Algorithms & Dynamic Programming: Dijkstra's algorithm solves single-source shortest paths on non-negative edge weights, while Dynamic Programming solves overlapping subproblems via memoization."),
+                ],
+            },
+            {
+                "title": "Database System Concepts — Reference Notes PDF",
+                "doc_type": DocType.LEARNING_MATERIAL,
+                "file_path": "storage/documents/dbms_concepts.pdf",
+                "chunks": [
+                    (1, "Relational Model & Normalization: Normalization (1NF, 2NF, 3NF, BCNF) eliminates redundant data and update anomalies using functional dependencies."),
+                    (2, "ACID Transactions & Indexing: Atomicity, Consistency, Isolation, and Durability guarantee reliable database transactions. B+ trees provide logarithmic range query performance."),
+                ],
+            },
+            {
+                "title": "Operating System Concepts — Core Chapters PDF",
+                "doc_type": DocType.LEARNING_MATERIAL,
+                "file_path": "storage/documents/os_concepts.pdf",
+                "chunks": [
+                    (1, "Process Scheduling & Concurrency: CPU schedulers include FCFS, SJF, and Round-Robin. Semaphores and mutex locks prevent race conditions in critical sections."),
+                    (2, "Virtual Memory & Deadlocks: Paging maps logical addresses to physical frames. Deadlocks require mutual exclusion, hold-and-wait, no preemption, and circular wait."),
+                ],
+            },
+            {
+                "title": "Computer Networking: A Top-Down Approach — Lecture PDF",
+                "doc_type": DocType.LEARNING_MATERIAL,
+                "file_path": "storage/documents/networking_kurose.pdf",
+                "chunks": [
+                    (1, "Application & Transport Layers: HTTP, DNS, and SMTP operate at the application layer. TCP provides reliable, ordered byte-stream delivery with congestion control."),
+                    (2, "Network Layer & Routing: IPv4/IPv6 addressing and CIDR subnetting route packets across autonomous systems using OSPF and BGP protocols."),
+                ],
+            },
+            {
+                "title": "Artificial Intelligence: A Modern Approach — Study PDF",
+                "doc_type": DocType.LEARNING_MATERIAL,
+                "file_path": "storage/documents/ai_russell_norvig.pdf",
+                "chunks": [
+                    (1, "Informed Search & Heuristics: A* search combines path cost g(n) and admissible heuristic h(n) to guarantee optimal pathfinding."),
+                    (2, "Probabilistic Reasoning: Bayesian networks represent conditional dependencies using directed acyclic graphs for inference under uncertainty."),
+                ],
+            },
+            {
+                "title": "Machine Learning (Tom Mitchell) — Course PDF",
+                "doc_type": DocType.LEARNING_MATERIAL,
+                "file_path": "storage/documents/ml_mitchell.pdf",
+                "chunks": [
+                    (1, "Supervised Learning & Decision Trees: ID3 and C4.5 select attributes by maximizing Information Gain and reducing Shannon Entropy."),
+                    (2, "Generalization & Bias-Variance Tradeoff: Regularization and cross-validation prevent overfitting on training data."),
+                ],
+            },
+            {
+                "title": "Deep Learning (Goodfellow et al.) — Neural Networks PDF",
+                "doc_type": DocType.LEARNING_MATERIAL,
+                "file_path": "storage/documents/deep_learning.pdf",
+                "chunks": [
+                    (1, "Backpropagation & Optimization: Stochastic Gradient Descent (SGD) and Adam update weights using gradients computed via the chain rule."),
+                    (2, "Convolutional & Sequence Models: CNNs extract spatial hierarchies via shared kernels, while Transformers use self-attention over sequences."),
+                ],
+            },
+            {
+                "title": "Design Patterns (Gang of Four) — Architecture PDF",
+                "doc_type": DocType.LEARNING_MATERIAL,
+                "file_path": "storage/documents/design_patterns.pdf",
+                "chunks": [
+                    (1, "Creational Patterns: Singleton, Factory Method, and Builder decouple object instantiation from client code."),
+                    (2, "Structural & Behavioral Patterns: Adapter, Decorator, Observer, and Strategy promote composition over inheritance."),
+                ],
+            },
+        ]
+
+        added_docs = 0
+        for d_info in demo_docs:
+            existing_doc = (
+                await session.execute(select(Document).where(Document.title == d_info["title"]))
+            ).scalar_one_or_none()
+            if not existing_doc:
+                doc = Document(
+                    title=d_info["title"],
+                    doc_type=d_info["doc_type"],
+                    file_path=d_info["file_path"],
+                    size_bytes=153600,
+                    uploaded_by_id=librarian.id if librarian else None,
+                    is_authorized=True,
+                    authorized_by_id=librarian.id if librarian else None,
+                    authorized_at=datetime.now(timezone.utc),
+                    processing_status=ProcessingStatus.COMPLETED,
+                    is_demo=True,
+                )
+                session.add(doc)
+                await session.flush()
+
+                vecs = await embedder.embed([t[1] for t in d_info["chunks"]])
+                for i, (pg, txt) in enumerate(d_info["chunks"]):
+                    session.add(
+                        DocumentChunk(
+                            document_id=doc.id,
+                            chunk_index=i,
+                            content=txt,
+                            page_number=pg,
+                            embedding=vecs[i],
+                        )
+                    )
+                added_docs += 1
+        print(f"Seeded {added_docs} new authorized book/policy documents with vector embeddings.")
 
         await session.commit()
         print("\nSeed completed successfully!")

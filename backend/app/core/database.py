@@ -82,8 +82,35 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db() -> None:
     """Initialize database tables on startup."""
+    # Import all models so metadata knows about all tables
+    import app.auth.models  # noqa: F401
+    import app.audit.models  # noqa: F401
+    import app.catalogue.models  # noqa: F401
+    import app.circulation.models  # noqa: F401
+    import app.search.models  # noqa: F401
+    try:
+        import app.documents.models  # noqa: F401
+    except ImportError:
+        pass
+    try:
+        import app.notifications.models  # noqa: F401
+    except ImportError:
+        pass
+    try:
+        import app.jobs.models  # noqa: F401
+    except ImportError:
+        pass
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if is_sqlite:
+            res = await conn.execute(text("PRAGMA table_info(users)"))
+            cols = [row[1] for row in res.fetchall()]
+            if "usn" not in cols:
+                await conn.execute(text("ALTER TABLE users ADD COLUMN usn VARCHAR(50)"))
+        else:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS usn VARCHAR(50)"))
+            await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_usn ON users (usn)"))
 
 
 async def health_check() -> bool:
